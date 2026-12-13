@@ -953,8 +953,9 @@
                 <textarea id="newFcFront" placeholder="e.g., What is the time complexity of binary search?" required></textarea>
               </div>
               <div class="form-group">
-                <label for="newFcBack">Back (Definition / Answer) *</label>
-                <textarea id="newFcBack" placeholder="e.g., O(log n) on a sorted array." required></textarea>
+                <label for="newFcBack">Back text (Optional if you add an image)</label>
+                <textarea id="newFcBack" placeholder="e.g., O(log n) on a sorted array."></textarea>
+                <div class="flashcard-image-help">Enter back text or upload an image; either one is required.</div>
               </div>
             </div>
             <div class="form-group">
@@ -1524,7 +1525,11 @@
       const front = frontInput.value.trim();
       const back = backInput.value.trim();
       const imageFile = imageInput.files[0] || null;
-      if (!front || !back) return;
+      if (!front) return;
+      if (!back && !imageFile) {
+        showToast("Add back text or choose an image");
+        return;
+      }
 
       if (imageFile && !["image/png", "image/jpeg", "image/gif", "image/webp"].includes(imageFile.type)) {
         showToast("Choose a PNG, JPEG, GIF, or WebP image");
