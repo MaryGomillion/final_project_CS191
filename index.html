@@ -140,6 +140,7 @@
       cursor: pointer;
       color: var(--text-secondary);
       border: 1px solid transparent;
+      border-left: 3px solid var(--set-color, transparent);
       transition: all 0.15s ease;
       gap: 8px;
     }
@@ -153,7 +154,16 @@
       background: var(--accent-soft);
       color: var(--text-primary);
       border-color: rgba(99, 102, 241, 0.35);
+      border-left-color: var(--set-color, var(--accent));
       font-weight: 600;
+    }
+
+    .set-color-swatch {
+      width: 10px;
+      height: 10px;
+      flex: 0 0 10px;
+      border-radius: 50%;
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.08);
     }
 
     .set-item-info {
@@ -231,6 +241,8 @@
       font-size: 1.85rem;
       font-weight: 700;
       letter-spacing: -0.02em;
+      border-left: 4px solid var(--set-color, var(--accent));
+      padding-left: 12px;
     }
 
     .set-desc-display {
@@ -267,8 +279,8 @@
     }
 
     .tab-btn.active {
-      color: var(--accent);
-      border-bottom-color: var(--accent);
+      color: var(--set-color, var(--accent));
+      border-bottom-color: var(--set-color, var(--accent));
     }
 
     .tab-count {
@@ -549,6 +561,28 @@
       font-size: 0.92rem;
       outline: none;
       transition: border-color 0.15s;
+    }
+
+    .set-color-control {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    input[type="color"] {
+      width: 48px;
+      height: 38px;
+      padding: 3px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg-input);
+      cursor: pointer;
+    }
+
+    .set-color-value {
+      color: var(--text-secondary);
+      font-size: 0.84rem;
+      font-variant-numeric: tabular-nums;
     }
 
     input[type="text"]:focus, textarea:focus, select:focus {
@@ -1081,6 +1115,14 @@
           <label for="setModalDescInput">Description (Optional)</label>
           <textarea id="setModalDescInput" placeholder="What chapters or topics does this set cover?"></textarea>
         </div>
+        <div class="form-group">
+          <label for="setModalColorInput">Set color</label>
+          <div class="set-color-control">
+            <input type="color" id="setModalColorInput" value="#6366f1" />
+            <span class="set-color-value" id="setModalColorValue">#6366F1</span>
+          </div>
+          <div class="set-item-meta">Used for this set's sidebar and workspace accents.</div>
+        </div>
         <div class="modal-actions">
           <button type="button" class="btn btn-secondary" id="closeSetModalBtn">Cancel</button>
           <button type="submit" class="btn btn-primary" id="saveSetModalBtn">Save Set</button>
@@ -1109,12 +1151,14 @@
   <script>
     // ==================== STATE & PERSISTENCE ====================
     const STORAGE_KEY = "studyforge_sets_v1";
+    const DEFAULT_SET_COLOR = "#6366f1";
 
     const defaultSets = [
       {
         id: "set_demo_1",
         title: "Sample: Biology & Algorithms",
         description: "Pre-loaded demo set verifying localStorage persistence for flashcards and quizzes.",
+        color: "#6366f1",
         flashcards: [
           { id: "fc_1", front: "Mitochondria", back: "Organelle that generates most of the cell's ATP." },
           { id: "fc_2", front: "Big-O of Binary Search", back: "O(log n) time complexity on a sorted array." },
@@ -1144,6 +1188,7 @@
         id: "set_demo_2",
         title: "American History: Constitutional Era",
         description: "Key dates, Federalist papers, and separation of powers.",
+        color: "#14b8a6",
         flashcards: [
           { id: "fc_4", front: "Federalist No. 10", back: "Madison's essay arguing that a large republic best controls factions." }
         ],
@@ -1210,6 +1255,17 @@
       return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
     }
 
+    function getSetColor(set) {
+      return typeof set?.color === "string" && /^#[0-9a-f]{6}$/i.test(set.color)
+        ? set.color
+        : DEFAULT_SET_COLOR;
+    }
+
+    function syncSetColorValue() {
+      const colorInput = document.getElementById("setModalColorInput");
+      document.getElementById("setModalColorValue").textContent = colorInput.value.toUpperCase();
+    }
+
     function showToast(message) {
       const container = document.getElementById("toastContainer");
       const toast = document.createElement("div");
@@ -1235,6 +1291,7 @@
       const titleEl = document.getElementById("setModalTitle");
       const nameInput = document.getElementById("setModalNameInput");
       const descInput = document.getElementById("setModalDescInput");
+      const colorInput = document.getElementById("setModalColorInput");
 
       if (mode === "edit") {
         const current = getActiveSet();
@@ -1242,12 +1299,15 @@
         titleEl.textContent = "Rename / Edit Study Set";
         nameInput.value = current.title;
         descInput.value = current.description || "";
+        colorInput.value = getSetColor(current);
       } else {
         titleEl.textContent = "Create New Study Set";
         nameInput.value = "";
         descInput.value = "";
+        colorInput.value = DEFAULT_SET_COLOR;
       }
 
+      syncSetColorValue();
       modal.classList.remove("hidden");
       nameInput.focus();
     }
@@ -1260,11 +1320,13 @@
     document.getElementById("emptyCreateSetBtn").addEventListener("click", () => openSetModal("create"));
     document.getElementById("openEditSetBtn").addEventListener("click", () => openSetModal("edit"));
     document.getElementById("closeSetModalBtn").addEventListener("click", closeSetModal);
+    document.getElementById("setModalColorInput").addEventListener("input", syncSetColorValue);
 
     document.getElementById("setModalForm").addEventListener("submit", (e) => {
       e.preventDefault();
       const title = document.getElementById("setModalNameInput").value.trim();
       const description = document.getElementById("setModalDescInput").value.trim();
+      const color = getSetColor({ color: document.getElementById("setModalColorInput").value });
       if (!title) return;
 
       if (state.modalMode === "create") {
@@ -1272,6 +1334,7 @@
           id: generateId("set"),
           title,
           description,
+          color,
           flashcards: [],
           questions: []
         };
@@ -1287,6 +1350,7 @@
         if (current) {
           current.title = title;
           current.description = description;
+          current.color = color;
           saveState();
           renderAll();
           showToast(`Updated set "${title}"`);
@@ -2009,12 +2073,16 @@
       state.sets.forEach(set => {
         const li = document.createElement("li");
         li.className = `set-item ${set.id === state.activeSetId ? "active" : ""}`;
+        const color = getSetColor(set);
+        li.style.setProperty("--set-color", color);
         li.innerHTML = `
+          <span class="set-color-swatch" aria-hidden="true"></span>
           <div class="set-item-info">
             <div class="set-item-title">${escapeHtml(set.title)}</div>
             <div class="set-item-meta">${set.flashcards.length} cards &bull; ${set.questions.length} quiz Qs</div>
           </div>
         `;
+        li.querySelector(".set-color-swatch").style.backgroundColor = color;
         li.addEventListener("click", () => selectSet(set.id));
         listEl.appendChild(li);
       });
@@ -2034,6 +2102,7 @@
 
       emptyView.classList.add("hidden");
       workspace.classList.remove("hidden");
+      workspace.style.setProperty("--set-color", getSetColor(set));
 
       document.getElementById("activeSetTitle").textContent = set.title;
       document.getElementById("activeSetDesc").textContent = set.description || "No description provided.";
