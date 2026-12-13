@@ -424,6 +424,28 @@
       word-break: break-word;
     }
 
+    .flashcard-back-image {
+      display: block;
+      max-width: 100%;
+      max-height: 125px;
+      object-fit: contain;
+      border-radius: 8px;
+      margin-top: 12px;
+    }
+
+    .flashcard-image-help {
+      color: var(--text-secondary);
+      font-size: 0.78rem;
+      margin-top: 5px;
+    }
+
+    input[type="file"].image-upload-input {
+      width: 100%;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 0.88rem;
+    }
+
     .flashcard-controls {
       display: flex;
       flex-wrap: wrap;
@@ -901,6 +923,7 @@
               <div class="flashcard-face back">
                 <span class="card-side-badge">Back</span>
                 <div class="flashcard-text" id="fcBackText"></div>
+                <img id="fcBackImage" class="flashcard-back-image hidden" alt="" />
               </div>
             </div>
           </div>
@@ -933,6 +956,17 @@
                 <label for="newFcBack">Back (Definition / Answer) *</label>
                 <textarea id="newFcBack" placeholder="e.g., O(log n) on a sorted array." required></textarea>
               </div>
+            </div>
+            <div class="form-group">
+              <label for="newFcBackImage">Back image (Optional)</label>
+              <input
+                type="file"
+                id="newFcBackImage"
+                class="image-upload-input"
+                accept="image/png,image/jpeg,image/gif,image/webp"
+                aria-describedby="newFcBackImageHelp"
+              />
+              <div class="flashcard-image-help" id="newFcBackImageHelp">PNG, JPEG, GIF, or WebP. Maximum file size: 2 MB.</div>
             </div>
             <button type="submit" class="btn btn-primary">+ Add Flashcard</button>
           </form>
@@ -1210,6 +1244,25 @@
       return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
     }
 
+    const MAX_FLASHCARD_IMAGE_SIZE = 2 * 1024 * 1024;
+
+    function isSafeFlashcardImage(imageData) {
+      return typeof imageData === "string" &&
+        /^data:image\/(?:png|jpeg|gif|webp);base64,[a-z0-9+/]+=*$/i.test(imageData);
+    }
+
+    function readFlashcardImage(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.addEventListener("load", () => {
+          if (isSafeFlashcardImage(reader.result)) resolve(reader.result);
+          else reject(new Error("Unsupported image format."));
+        }, { once: true });
+        reader.addEventListener("error", () => reject(new Error("Could not read image.")), { once: true });
+        reader.readAsDataURL(file);
+      });
+    }
+
     function showToast(message) {
       const container = document.getElementById("toastContainer");
       const toast = document.createElement("div");
@@ -1461,26 +1514,52 @@
       }
     });
 
-    document.getElementById("addFlashcardForm").addEventListener("submit", (e) => {
+    document.getElementById("addFlashcardForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const set = getActiveSet();
       if (!set) return;
       const frontInput = document.getElementById("newFcFront");
       const backInput = document.getElementById("newFcBack");
+      const imageInput = document.getElementById("newFcBackImage");
       const front = frontInput.value.trim();
       const back = backInput.value.trim();
+      const imageFile = imageInput.files[0] || null;
       if (!front || !back) return;
 
-      set.flashcards.push({
+      if (imageFile && !["image/png", "image/jpeg", "image/gif", "image/webp"].includes(imageFile.type)) {
+        showToast("Choose a PNG, JPEG, GIF, or WebP image");
+        return;
+      }
+      if (imageFile && imageFile.size > MAX_FLASHCARD_IMAGE_SIZE) {
+        showToast("Image must be 2 MB or smaller");
+        return;
+      }
+
+      let imageData = "";
+      if (imageFile) {
+        try {
+          imageData = await readFlashcardImage(imageFile);
+        } catch (err) {
+          showToast(err.message || "Could not read the image");
+          return;
+        }
+      }
+
+      const newCard = {
         id: generateId("fc"),
         front,
         back
-      });
+      };
+      if (imageData) newCard.image = imageData;
+      set.flashcards.push(newCard);
       saveState();
       frontInput.value = "";
       backInput.value = "";
+      imageInput.value = "";
       resetFlashcardDeck(false);
-      state.fcIndex = set.flashcards.length - 1;
+      if (getActiveSet()?.id === set.id) {
+        state.fcIndex = set.flashcards.length - 1;
+      }
       renderAll();
       showToast("Flashcard added");
       frontInput.focus();
@@ -1521,6 +1600,16 @@
       fcEl.classList.toggle("flipped", state.fcFlipped);
       document.getElementById("fcFrontText").textContent = card.front;
       document.getElementById("fcBackText").textContent = card.back;
+      const backImage = document.getElementById("fcBackImage");
+      if (isSafeFlashcardImage(card.image)) {
+        backImage.src = card.image;
+        backImage.alt = "Image on the back of this flashcard";
+        backImage.classList.remove("hidden");
+      } else {
+        backImage.removeAttribute("src");
+        backImage.alt = "";
+        backImage.classList.add("hidden");
+      }
       document.getElementById("cardCounter").textContent = `${state.fcIndex + 1} / ${set.flashcards.length}`;
     }
 
