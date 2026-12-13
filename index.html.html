@@ -1,0 +1,2070 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StudyForge — Flashcards &amp; Self-Graded Quizzes</title>
+  <style>
+    /* ==================== CSS DESIGN TOKENS ==================== */
+    :root {
+      --bg-app: #0f1117;
+      --bg-sidebar: #161922;
+      --bg-card: #1c202b;
+      --bg-card-hover: #242937;
+      --bg-input: #12151d;
+      --border: #2c3244;
+      --text-primary: #eef1f8;
+      --text-secondary: #9aa3b8;
+      --accent: #6366f1;
+      --accent-hover: #4f46e5;
+      --accent-soft: rgba(99, 102, 241, 0.14);
+      --success: #10b981;
+      --success-soft: rgba(16, 185, 129, 0.14);
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.14);
+      --warning: #f59e0b;
+      --warning-soft: rgba(245, 158, 11, 0.14);
+      --radius: 10px;
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      display: flex;
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    /* ==================== FULL-WINDOW QUIZ FOCUS MODE ==================== */
+    body.quiz-fullscreen .sidebar,
+    body.quiz-fullscreen #workspaceHeaderBar,
+    body.quiz-fullscreen #workspaceStatsGrid,
+    body.quiz-fullscreen #workspaceTabs {
+      display: none !important;
+    }
+
+    body.quiz-fullscreen .main {
+      max-width: 860px;
+      padding: 36px 28px;
+    }
+
+    /* ==================== SIDEBAR ==================== */
+    .sidebar {
+      width: 290px;
+      background-color: var(--bg-sidebar);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 20px 16px;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 18px;
+    }
+
+    .brand-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-badge {
+      background: var(--accent);
+      color: #fff;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      font-size: 0.9rem;
+      font-weight: 800;
+    }
+
+    .milestone-pill {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--success-soft);
+      color: var(--success);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+
+    .sidebar-section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+      margin-bottom: 10px;
+      padding: 0 6px;
+    }
+
+    .set-list {
+      list-style: none;
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .set-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      color: var(--text-secondary);
+      border: 1px solid transparent;
+      transition: all 0.15s ease;
+      gap: 8px;
+    }
+
+    .set-item:hover {
+      background: var(--bg-card);
+      color: var(--text-primary);
+    }
+
+    .set-item.active {
+      background: var(--accent-soft);
+      color: var(--text-primary);
+      border-color: rgba(99, 102, 241, 0.35);
+      font-weight: 600;
+    }
+
+    .set-item-info {
+      overflow: hidden;
+      flex: 1;
+    }
+
+    .set-item-title {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-size: 0.93rem;
+    }
+
+    .set-item-meta {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .sidebar-footer {
+      border-top: 1px solid var(--border);
+      padding-top: 14px;
+      margin-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+
+    .backup-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .sidebar-status-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .storage-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--success);
+    }
+
+    /* ==================== MAIN WORKSPACE ==================== */
+    .main {
+      flex: 1;
+      padding: 36px 44px;
+      max-width: 980px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    .header-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .set-title-display {
+      font-size: 1.85rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .set-desc-display {
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+      margin-top: 4px;
+    }
+
+    /* ==================== TABS ==================== */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 28px;
+    }
+
+    .tab-btn {
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+      font-weight: 600;
+      padding: 10px 18px;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: color 0.15s, border-color 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tab-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .tab-btn.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+
+    .tab-count {
+      font-size: 0.75rem;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+    }
+
+    /* ==================== BUTTONS ==================== */
+    button {
+      font-family: inherit;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 15px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.15s ease;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background: var(--bg-card);
+      color: var(--text-primary);
+      border-color: var(--border);
+    }
+
+    .btn-secondary:hover {
+      background: var(--bg-card-hover);
+    }
+
+    .btn-success {
+      background: var(--success-soft);
+      color: var(--success);
+      border-color: rgba(16, 185, 129, 0.35);
+    }
+
+    .btn-success.selected,
+    .btn-success:hover {
+      background: var(--success);
+      color: #fff;
+    }
+
+    .btn-danger {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-color: rgba(239, 68, 68, 0.35);
+    }
+
+    .btn-danger.selected,
+    .btn-danger:hover {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 0.8rem;
+    }
+
+    .btn-icon {
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 1.05rem;
+      line-height: 1;
+    }
+
+    .btn-icon:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-primary);
+    }
+
+    /* ==================== FLASHCARD 3D STAGE & CONTROLS ==================== */
+    .flashcard-stage {
+      perspective: 1100px;
+      margin: 8px auto 20px;
+      max-width: 660px;
+    }
+
+    .flashcard {
+      width: 100%;
+      min-height: 270px;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .flashcard.flipped {
+      transform: rotateY(180deg);
+    }
+
+    .flashcard-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      padding: 36px 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+    }
+
+    .flashcard-face.back {
+      transform: rotateY(180deg);
+      border-color: var(--accent);
+      background: #1f2433;
+    }
+
+    .card-side-badge {
+      position: absolute;
+      top: 14px;
+      left: 18px;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-secondary);
+      font-weight: 700;
+    }
+
+    .flashcard-text {
+      font-size: 1.35rem;
+      font-weight: 600;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .flashcard-controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+
+    .card-counter {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      min-width: 84px;
+      text-align: center;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    /* ==================== PANELS & CARDS ==================== */
+    .panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      margin-bottom: 20px;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .panel-title {
+      font-size: 1.08rem;
+      font-weight: 700;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+      font-weight: 700;
+    }
+
+    .stat-value {
+      font-size: 1.65rem;
+      font-weight: 800;
+      margin-top: 4px;
+      color: var(--text-primary);
+    }
+
+    .preview-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .preview-item {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: 0.9rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 48px 24px;
+      color: var(--text-secondary);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      background: rgba(28, 32, 43, 0.45);
+    }
+
+    /* ==================== FORMS & MODALS ==================== */
+    .form-group {
+      margin-bottom: 15px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    input[type="text"], textarea, select {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.92rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input[type="text"]:focus, textarea:focus, select:focus {
+      border-color: var(--accent);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 76px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      display: grid;
+      place-items: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      width: 100%;
+      max-width: 460px;
+      padding: 24px;
+    }
+
+    .modal-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    /* ==================== TOAST NOTIFICATION ==================== */
+    .toast-container {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 200;
+    }
+
+    .toast {
+      background: var(--bg-card);
+      border: 1px solid var(--accent);
+      color: var(--text-primary);
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      box-shadow: var(--shadow);
+      animation: fadeIn 0.2s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ==================== QUIZ BUILDER, RUNNER & REVIEW (MILESTONES 3 & 4) ==================== */
+    .badge {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .badge-mc {
+      background: var(--accent-soft);
+      color: #818cf8;
+      border: 1px solid rgba(99, 102, 241, 0.3);
+    }
+
+    .badge-sa {
+      background: var(--warning-soft);
+      color: var(--warning);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+    }
+
+    .mc-option-builder {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .mc-option-builder input[type="radio"] {
+      accent-color: var(--accent);
+      width: 17px;
+      height: 17px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .quiz-question-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      margin-bottom: 16px;
+    }
+
+    .quiz-q-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+      gap: 10px;
+    }
+
+    .quiz-q-prompt {
+      font-size: 1.06rem;
+      font-weight: 600;
+      margin-bottom: 16px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .quiz-choice {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 14px;
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      border-radius: 8px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .quiz-choice:hover {
+      border-color: var(--accent);
+    }
+
+    .quiz-choice.selected {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .quiz-choice.correct {
+      border-color: var(--success);
+      background: var(--success-soft);
+    }
+
+    .quiz-choice.incorrect {
+      border-color: var(--danger);
+      background: var(--danger-soft);
+    }
+
+    .quiz-choice input[type="radio"] {
+      accent-color: var(--accent);
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+    }
+
+    .score-banner {
+      background: var(--bg-card);
+      border: 1px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 22px 26px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 22px;
+      box-shadow: var(--shadow);
+    }
+
+    .score-big {
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--accent);
+      line-height: 1.2;
+      margin-top: 2px;
+    }
+
+    .user-answer-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin-top: 6px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 0.94rem;
+    }
+
+    .rubric-box {
+      background: var(--bg-input);
+      border-left: 3px solid var(--warning);
+      border-radius: 6px;
+      padding: 14px 16px;
+      margin-top: 14px;
+    }
+
+    .rubric-box h4 {
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--warning);
+      margin-bottom: 8px;
+    }
+
+    .rubric-list {
+      padding-left: 20px;
+      color: var(--text-primary);
+      font-size: 0.92rem;
+    }
+
+    .rubric-list li {
+      margin-bottom: 5px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 780px) {
+      body {
+        flex-direction: column;
+      }
+      .sidebar {
+        width: 100%;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+      .main {
+        padding: 24px 18px;
+      }
+      .form-row {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== SIDEBAR NAVIGATION ==================== -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-left">
+        <div class="brand-badge">SF</div>
+        <span>StudyForge</span>
+      </div>
+      <span class="milestone-pill">Complete</span>
+    </div>
+
+    <div class="sidebar-section-header">
+      <span>Study Sets</span>
+      <button type="button" class="btn btn-primary btn-sm" id="openCreateSetBtn">+ New Set</button>
+    </div>
+
+    <ul class="set-list" id="setList"></ul>
+
+    <div class="sidebar-footer">
+      <div class="backup-actions">
+        <button type="button" class="btn btn-secondary btn-sm" style="flex:1" id="exportJsonBtn" title="Download all sets as JSON backup">
+          Export JSON
+        </button>
+        <button type="button" class="btn btn-secondary btn-sm" style="flex:1" id="importJsonBtn" title="Restore sets from JSON backup">
+          Import JSON
+        </button>
+        <input type="file" id="importFileInput" accept=".json,application/json" class="hidden" />
+      </div>
+      <div class="sidebar-status-row">
+        <span class="storage-indicator">
+          <span class="status-dot"></span>
+          <span>localStorage Saved</span>
+        </span>
+        <button type="button" class="btn btn-secondary btn-sm" id="resetDemoBtn" title="Restore default demo sets">Reset Demo</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ==================== MAIN WORKSPACE ==================== -->
+  <main class="main" id="mainContainer">
+    <!-- Empty State when no sets exist -->
+    <div id="noSetSelectedView" class="empty-state hidden">
+      <h2 style="color: var(--text-primary); margin-bottom: 8px;">No Study Sets Found</h2>
+      <p style="margin-bottom: 18px; max-width: 440px; margin-inline: auto;">
+        Create your first study set to start organizing flashcards and custom self-graded quizzes.
+      </p>
+      <button type="button" class="btn btn-primary" id="emptyCreateSetBtn">+ Create First Study Set</button>
+    </div>
+
+    <!-- Active Set Workspace -->
+    <div id="setWorkspace">
+      <div class="header-bar" id="workspaceHeaderBar">
+        <div>
+          <h1 class="set-title-display" id="activeSetTitle"></h1>
+          <p class="set-desc-display" id="activeSetDesc"></p>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn btn-secondary btn-sm" id="openEditSetBtn">Rename / Edit Set</button>
+          <button type="button" class="btn btn-danger btn-sm" id="openDeleteSetBtn">Delete Set</button>
+        </div>
+      </div>
+
+      <!-- Summary Stat Cards -->
+      <div class="stats-grid" id="workspaceStatsGrid">
+        <div class="stat-card">
+          <div class="stat-label">Flashcards in Set</div>
+          <div class="stat-value" id="statFlashcardCount">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Quiz Questions in Set</div>
+          <div class="stat-value" id="statQuizCount">0</div>
+        </div>
+      </div>
+
+      <!-- Mode Switcher Tabs -->
+      <div class="tabs" id="workspaceTabs">
+        <button type="button" class="tab-btn active" data-tab="flashcards" id="tabFlashcards">
+          Flashcards <span class="tab-count" id="tabFcCount">0</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="quiz" id="tabQuiz">
+          Quiz <span class="tab-count" id="tabQuizCount">0</span>
+        </button>
+      </div>
+
+      <!-- Flashcards Tab Content -->
+      <section id="flashcardsSection">
+        <div id="flashcardPlayerArea">
+          <div class="flashcard-stage">
+            <div class="flashcard" id="flashcardEl" title="Click or press Space to flip">
+              <div class="flashcard-face front">
+                <span class="card-side-badge">Front &bull; Click or Press Space to Flip</span>
+                <div class="flashcard-text" id="fcFrontText"></div>
+              </div>
+              <div class="flashcard-face back">
+                <span class="card-side-badge">Back</span>
+                <div class="flashcard-text" id="fcBackText"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flashcard-controls">
+            <button type="button" class="btn btn-secondary" id="prevCardBtn">&larr; Prev</button>
+            <button type="button" class="btn btn-secondary" id="flipCardBtn">Flip (Space)</button>
+            <span class="card-counter" id="cardCounter">1 / 1</span>
+            <button type="button" class="btn btn-secondary" id="nextCardBtn">Next &rarr;</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="shuffleCardsBtn">Shuffle Deck</button>
+          </div>
+        </div>
+
+        <div id="flashcardEmptyState" class="empty-state hidden" style="margin-bottom: 22px;">
+          <p>No flashcards in this set yet. Use the form below to create your first card!</p>
+        </div>
+
+        <!-- Add Flashcard Form -->
+        <div class="panel">
+          <div class="panel-header">
+            <h3 class="panel-title">Add New Flashcard</h3>
+          </div>
+          <form id="addFlashcardForm">
+            <div class="form-row">
+              <div class="form-group">
+                <label for="newFcFront">Front (Term / Prompt) *</label>
+                <textarea id="newFcFront" placeholder="e.g., What is the time complexity of binary search?" required></textarea>
+              </div>
+              <div class="form-group">
+                <label for="newFcBack">Back (Definition / Answer) *</label>
+                <textarea id="newFcBack" placeholder="e.g., O(log n) on a sorted array." required></textarea>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary">+ Add Flashcard</button>
+          </form>
+        </div>
+
+        <!-- Manage Flashcards List -->
+        <div class="panel">
+          <div class="panel-header">
+            <h3 class="panel-title">Cards in This Set (<span id="fcManageCount">0</span>)</h3>
+          </div>
+          <div class="preview-list" id="fcManageList"></div>
+        </div>
+      </section>
+
+      <!-- Quiz Tab Content -->
+      <section id="quizSection" class="hidden">
+
+        <!-- Sub-view 1: Quiz Setup & Question Bank Builder -->
+        <div id="quizSetupView">
+          <!-- Start Quiz Launcher Card -->
+          <div class="panel" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;">
+            <div>
+              <h3 class="panel-title">Practice Quiz Runner</h3>
+              <p style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 3px;">
+                Answer every question uninterrupted first, then review Multiple Choice results and self-grade Short Answers against your criteria.
+              </p>
+            </div>
+            <div style="display:flex; align-items:center; gap:14px;">
+              <label style="display:inline-flex; align-items:center; gap:6px; margin:0; cursor:pointer; color:var(--text-primary);">
+                <input type="checkbox" id="shuffleQuizCheck" style="accent-color:var(--accent); width:16px; height:16px;" />
+                Shuffle order
+              </label>
+              <button type="button" class="btn btn-primary" id="startQuizBtn">Start Quiz</button>
+            </div>
+          </div>
+
+          <!-- Add Quiz Question Form -->
+          <div class="panel">
+            <div class="panel-header">
+              <h3 class="panel-title">Add Quiz Question</h3>
+            </div>
+            <form id="addQuestionForm">
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="qTypeSelect">Question Format</label>
+                  <select id="qTypeSelect">
+                    <option value="mc">Multiple Choice</option>
+                    <option value="sa">Short Answer (Criteria Self-Graded)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="qPromptInput">Question Prompt *</label>
+                <textarea id="qPromptInput" placeholder="Enter your exam question..." required></textarea>
+              </div>
+
+              <!-- Multiple Choice Builder -->
+              <div id="mcBuilderFields">
+                <label>Answer Choices (select the radio button next to the correct option)</label>
+                <div id="mcOptionsContainer"></div>
+                <button type="button" class="btn btn-secondary btn-sm" id="addMcOptionBtn" style="margin-top:4px;">+ Add Choice</button>
+              </div>
+
+              <!-- Short Answer Rubric Builder -->
+              <div id="saBuilderFields" class="hidden">
+                <div class="form-group">
+                  <label for="saCriteriaInput">Grading Criteria (one criterion per line) *</label>
+                  <textarea id="saCriteriaInput" placeholder="Mentions conservation of momentum&#10;Distinguishes elastic vs. inelastic collisions&#10;Includes proper units"></textarea>
+                </div>
+                <div class="form-group">
+                  <label for="saSampleInput">Reference / Sample Answer (Optional)</label>
+                  <textarea id="saSampleInput" placeholder="Optional ideal answer to compare against after submitting..."></textarea>
+                </div>
+              </div>
+
+              <div style="margin-top: 16px;">
+                <button type="submit" class="btn btn-primary">+ Save Question to Bank</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Question Bank Management List -->
+          <div class="panel">
+            <div class="panel-header">
+              <h3 class="panel-title">Questions in This Set (<span id="quizManageCount">0</span>)</h3>
+            </div>
+            <div class="preview-list" id="quizManageList"></div>
+          </div>
+        </div>
+
+        <!-- Sub-view 2: Uninterrupted Full-Window Quiz Runner -->
+        <div id="quizTakeView" class="hidden">
+          <div class="panel" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+            <div>
+              <h3 class="panel-title" id="quizTakeSetTitle">Quiz in Progress</h3>
+              <p style="color:var(--text-secondary); font-size:0.86rem; margin-top:2px;">
+                <strong style="color:var(--text-primary);" id="quizAnsweredCounter">0 / 0</strong> Answered &bull; Answer all questions below before viewing results.
+              </p>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" id="exitQuizBtn">Exit Quiz</button>
+          </div>
+
+          <div id="quizTakeQuestionsContainer"></div>
+
+          <div style="display:flex; justify-content:flex-end; gap:12px; margin-top:20px;">
+            <button type="button" class="btn btn-primary" id="submitQuizBtn" style="padding:11px 22px; font-size:0.95rem;">
+              Submit &amp; Review Answers
+            </button>
+          </div>
+        </div>
+
+        <!-- Sub-view 3: Auto-Graded & Rubric Self-Evaluation Review Screen (Milestone 4) -->
+        <div id="quizReviewView" class="hidden">
+          <div class="score-banner">
+            <div>
+              <div style="font-size:0.8rem; text-transform:uppercase; letter-spacing:0.06em; color:var(--text-secondary); font-weight:700;" id="quizReviewSetLabel">
+                Quiz Review &amp; Score
+              </div>
+              <div class="score-big" id="reviewScoreText">0 / 0 (0%)</div>
+              <div style="font-size:0.88rem; color:var(--text-secondary); margin-top:4px;" id="reviewScoreSubtext"></div>
+            </div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-secondary" id="retakeQuizBtn">Retake Quiz</button>
+              <button type="button" class="btn btn-primary" id="doneReviewingBtn">Done Reviewing</button>
+            </div>
+          </div>
+
+          <div id="quizReviewQuestionsContainer"></div>
+        </div>
+
+      </section>
+    </div>
+  </main>
+
+  <!-- ==================== MODAL: CREATE / EDIT SET ==================== -->
+  <div class="modal-backdrop hidden" id="setFormModal">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="setModalTitle">
+      <h3 class="modal-title" id="setModalTitle">Create New Study Set</h3>
+      <form id="setModalForm">
+        <div class="form-group">
+          <label for="setModalNameInput">Set Title *</label>
+          <input type="text" id="setModalNameInput" placeholder="e.g., Biology 101, Calculus III" required />
+        </div>
+        <div class="form-group">
+          <label for="setModalDescInput">Description (Optional)</label>
+          <textarea id="setModalDescInput" placeholder="What chapters or topics does this set cover?"></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" id="closeSetModalBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="saveSetModalBtn">Save Set</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: DELETE CONFIRMATION ==================== -->
+  <div class="modal-backdrop hidden" id="deleteConfirmModal">
+    <div class="modal-card" role="dialog" aria-modal="true">
+      <h3 class="modal-title">Delete Study Set?</h3>
+      <p style="color: var(--text-secondary); font-size: 0.92rem;" id="deleteConfirmMessage">
+        Are you sure you want to delete this study set? This action cannot be undone.
+      </p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="cancelDeleteModalBtn">Cancel</button>
+        <button type="button" class="btn btn-danger" id="confirmDeleteModalBtn">Delete Set</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast notifications -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script>
+    // ==================== STATE & PERSISTENCE ====================
+    const STORAGE_KEY = "studyforge_sets_v1";
+
+    const defaultSets = [
+      {
+        id: "set_demo_1",
+        title: "Sample: Biology & Algorithms",
+        description: "Pre-loaded demo set verifying localStorage persistence for flashcards and quizzes.",
+        flashcards: [
+          { id: "fc_1", front: "Mitochondria", back: "Organelle that generates most of the cell's ATP." },
+          { id: "fc_2", front: "Big-O of Binary Search", back: "O(log n) time complexity on a sorted array." },
+          { id: "fc_3", front: "Osmosis", back: "Net movement of solvent molecules across a semipermeable membrane." }
+        ],
+        questions: [
+          {
+            id: "q_1",
+            type: "mc",
+            prompt: "Which data structure operates on a Last-In, First-Out (LIFO) principle?",
+            options: ["Queue", "Stack", "Hash Table", "Linked List"],
+            correctIndex: 1
+          },
+          {
+            id: "q_2",
+            type: "sa",
+            prompt: "Explain how negative feedback loops maintain homeostasis in the body.",
+            criteria: [
+              "States that a stimulus triggers a response that counteracts the initial change",
+              "Provides a valid physiological example (e.g., body temperature or blood glucose)"
+            ],
+            sampleAnswer: "Sensors detect a deviation from a set point and activate effectors to reverse the drift."
+          }
+        ]
+      },
+      {
+        id: "set_demo_2",
+        title: "American History: Constitutional Era",
+        description: "Key dates, Federalist papers, and separation of powers.",
+        flashcards: [
+          { id: "fc_4", front: "Federalist No. 10", back: "Madison's essay arguing that a large republic best controls factions." }
+        ],
+        questions: [
+          {
+            id: "q_3",
+            type: "mc",
+            prompt: "In what year was the U.S. Constitution ratified?",
+            options: ["1776", "1781", "1788", "1801"],
+            correctIndex: 2
+          }
+        ]
+      }
+    ];
+
+    let state = {
+      sets: [],
+      activeSetId: null,
+      activeTab: "flashcards", // 'flashcards' | 'quiz'
+      modalMode: "create",     // 'create' | 'edit'
+      fcIndex: 0,
+      fcFlipped: false,
+      fcOrder: [],
+      quizSession: null        // { phase: 'taking' | 'review', questions: [], userAnswers: {}, saGrades: {} }
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state.sets = Array.isArray(parsed) ? parsed : JSON.parse(JSON.stringify(defaultSets));
+        } else {
+          state.sets = JSON.parse(JSON.stringify(defaultSets));
+          saveState();
+        }
+      } catch (err) {
+        console.error("Failed to read from localStorage:", err);
+        state.sets = JSON.parse(JSON.stringify(defaultSets));
+      }
+
+      if (state.sets.length > 0) {
+        state.activeSetId = state.sets[0].id;
+      } else {
+        state.activeSetId = null;
+      }
+      resetFlashcardDeck(false);
+      renderAll();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.sets));
+      } catch (err) {
+        console.error("Failed to save to localStorage:", err);
+      }
+    }
+
+    function getActiveSet() {
+      return state.sets.find(s => s.id === state.activeSetId) || null;
+    }
+
+    function generateId(prefix) {
+      return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    function showToast(message) {
+      const container = document.getElementById("toastContainer");
+      const toast = document.createElement("div");
+      toast.className = "toast";
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.remove();
+      }, 2600);
+    }
+
+    // ==================== SET CRUD & JSON PORTABILITY ====================
+    function selectSet(setId) {
+      state.activeSetId = setId;
+      state.quizSession = null;
+      resetFlashcardDeck(false);
+      renderAll();
+    }
+
+    function openSetModal(mode) {
+      state.modalMode = mode;
+      const modal = document.getElementById("setFormModal");
+      const titleEl = document.getElementById("setModalTitle");
+      const nameInput = document.getElementById("setModalNameInput");
+      const descInput = document.getElementById("setModalDescInput");
+
+      if (mode === "edit") {
+        const current = getActiveSet();
+        if (!current) return;
+        titleEl.textContent = "Rename / Edit Study Set";
+        nameInput.value = current.title;
+        descInput.value = current.description || "";
+      } else {
+        titleEl.textContent = "Create New Study Set";
+        nameInput.value = "";
+        descInput.value = "";
+      }
+
+      modal.classList.remove("hidden");
+      nameInput.focus();
+    }
+
+    function closeSetModal() {
+      document.getElementById("setFormModal").classList.add("hidden");
+    }
+
+    document.getElementById("openCreateSetBtn").addEventListener("click", () => openSetModal("create"));
+    document.getElementById("emptyCreateSetBtn").addEventListener("click", () => openSetModal("create"));
+    document.getElementById("openEditSetBtn").addEventListener("click", () => openSetModal("edit"));
+    document.getElementById("closeSetModalBtn").addEventListener("click", closeSetModal);
+
+    document.getElementById("setModalForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const title = document.getElementById("setModalNameInput").value.trim();
+      const description = document.getElementById("setModalDescInput").value.trim();
+      if (!title) return;
+
+      if (state.modalMode === "create") {
+        const newSet = {
+          id: generateId("set"),
+          title,
+          description,
+          flashcards: [],
+          questions: []
+        };
+        state.sets.push(newSet);
+        state.activeSetId = newSet.id;
+        state.quizSession = null;
+        resetFlashcardDeck(false);
+        saveState();
+        renderAll();
+        showToast(`Created set "${title}"`);
+      } else {
+        const current = getActiveSet();
+        if (current) {
+          current.title = title;
+          current.description = description;
+          saveState();
+          renderAll();
+          showToast(`Updated set "${title}"`);
+        }
+      }
+
+      closeSetModal();
+    });
+
+    // Delete Modal Handlers
+    document.getElementById("openDeleteSetBtn").addEventListener("click", () => {
+      const current = getActiveSet();
+      if (!current) return;
+      document.getElementById("deleteConfirmMessage").textContent =
+        `Are you sure you want to delete "${current.title}" and all of its contents?`;
+      document.getElementById("deleteConfirmModal").classList.remove("hidden");
+    });
+
+    document.getElementById("cancelDeleteModalBtn").addEventListener("click", () => {
+      document.getElementById("deleteConfirmModal").classList.add("hidden");
+    });
+
+    document.getElementById("confirmDeleteModalBtn").addEventListener("click", () => {
+      const current = getActiveSet();
+      if (!current) return;
+      const deletedTitle = current.title;
+      state.sets = state.sets.filter(s => s.id !== current.id);
+      state.activeSetId = state.sets.length > 0 ? state.sets[0].id : null;
+      state.quizSession = null;
+      resetFlashcardDeck(false);
+      saveState();
+      document.getElementById("deleteConfirmModal").classList.add("hidden");
+      renderAll();
+      showToast(`Deleted "${deletedTitle}"`);
+    });
+
+    // Reset Demo Data Button
+    document.getElementById("resetDemoBtn").addEventListener("click", () => {
+      state.sets = JSON.parse(JSON.stringify(defaultSets));
+      state.activeSetId = state.sets[0].id;
+      state.quizSession = null;
+      resetFlashcardDeck(false);
+      saveState();
+      renderAll();
+      showToast("Demo study sets restored");
+    });
+
+    // Export JSON Backup
+    document.getElementById("exportJsonBtn").addEventListener("click", () => {
+      try {
+        const payload = JSON.stringify(state.sets, null, 2);
+        const blob = new Blob([payload], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `studyforge-sets-${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast("Study sets exported to JSON");
+      } catch (err) {
+        console.error("Export failed:", err);
+        showToast("Failed to export JSON file");
+      }
+    });
+
+    // Import JSON Backup
+    document.getElementById("importJsonBtn").addEventListener("click", () => {
+      document.getElementById("importFileInput").click();
+    });
+
+    document.getElementById("importFileInput").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const imported = JSON.parse(ev.target.result);
+          if (!Array.isArray(imported)) {
+            throw new Error("Root JSON value must be an array of study sets.");
+          }
+          const sanitized = imported.map((item, index) => ({
+            id: typeof item.id === "string" ? item.id : generateId(`set_${index}`),
+            title: typeof item.title === "string" && item.title.trim() ? item.title.trim() : `Imported Set ${index + 1}`,
+            description: typeof item.description === "string" ? item.description : "",
+            flashcards: Array.isArray(item.flashcards) ? item.flashcards : [],
+            questions: Array.isArray(item.questions) ? item.questions : []
+          }));
+
+          state.sets = sanitized;
+          state.activeSetId = state.sets.length > 0 ? state.sets[0].id : null;
+          state.quizSession = null;
+          resetFlashcardDeck(false);
+          saveState();
+          renderAll();
+          showToast(`Imported ${sanitized.length} study ${sanitized.length === 1 ? "set" : "sets"}`);
+        } catch (err) {
+          console.error("Import error:", err);
+          showToast("Invalid JSON file format");
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = "";
+    });
+
+    // ==================== FLASHCARD MODULE ====================
+    function resetFlashcardDeck(shuffle = false) {
+      const set = getActiveSet();
+      state.fcIndex = 0;
+      state.fcFlipped = false;
+      if (!set || set.flashcards.length === 0) {
+        state.fcOrder = [];
+        return;
+      }
+      state.fcOrder = set.flashcards.map((_, idx) => idx);
+      if (shuffle) {
+        for (let i = state.fcOrder.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [state.fcOrder[i], state.fcOrder[j]] = [state.fcOrder[j], state.fcOrder[i]];
+        }
+      }
+    }
+
+    function flipFlashcard() {
+      const set = getActiveSet();
+      if (!set || set.flashcards.length === 0) return;
+      state.fcFlipped = !state.fcFlipped;
+      document.getElementById("flashcardEl").classList.toggle("flipped", state.fcFlipped);
+    }
+
+    function stepFlashcard(delta) {
+      const set = getActiveSet();
+      if (!set || set.flashcards.length === 0) return;
+      const len = state.fcOrder.length;
+      state.fcIndex = (state.fcIndex + delta + len) % len;
+      state.fcFlipped = false;
+      renderFlashcardStage();
+    }
+
+    document.getElementById("flashcardEl").addEventListener("click", flipFlashcard);
+    document.getElementById("flipCardBtn").addEventListener("click", flipFlashcard);
+    document.getElementById("prevCardBtn").addEventListener("click", () => stepFlashcard(-1));
+    document.getElementById("nextCardBtn").addEventListener("click", () => stepFlashcard(1));
+    document.getElementById("shuffleCardsBtn").addEventListener("click", () => {
+      const set = getActiveSet();
+      if (!set || set.flashcards.length < 2) {
+        showToast("Add at least 2 cards to shuffle");
+        return;
+      }
+      resetFlashcardDeck(true);
+      renderFlashcardStage();
+      showToast("Deck shuffled");
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (state.activeTab !== "flashcards") return;
+      const activeTag = document.activeElement ? document.activeElement.tagName : "";
+      if (["INPUT", "TEXTAREA", "SELECT"].includes(activeTag)) return;
+      if (!document.getElementById("setFormModal").classList.contains("hidden")) return;
+      if (!document.getElementById("deleteConfirmModal").classList.contains("hidden")) return;
+
+      if (e.code === "Space") {
+        e.preventDefault();
+        flipFlashcard();
+      } else if (e.code === "ArrowRight") {
+        e.preventDefault();
+        stepFlashcard(1);
+      } else if (e.code === "ArrowLeft") {
+        e.preventDefault();
+        stepFlashcard(-1);
+      }
+    });
+
+    document.getElementById("addFlashcardForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const set = getActiveSet();
+      if (!set) return;
+      const frontInput = document.getElementById("newFcFront");
+      const backInput = document.getElementById("newFcBack");
+      const front = frontInput.value.trim();
+      const back = backInput.value.trim();
+      if (!front || !back) return;
+
+      set.flashcards.push({
+        id: generateId("fc"),
+        front,
+        back
+      });
+      saveState();
+      frontInput.value = "";
+      backInput.value = "";
+      resetFlashcardDeck(false);
+      state.fcIndex = set.flashcards.length - 1;
+      renderAll();
+      showToast("Flashcard added");
+      frontInput.focus();
+    });
+
+    function deleteFlashcard(fcId) {
+      const set = getActiveSet();
+      if (!set) return;
+      set.flashcards = set.flashcards.filter(c => c.id !== fcId);
+      saveState();
+      resetFlashcardDeck(false);
+      renderAll();
+      showToast("Flashcard deleted");
+    }
+
+    function renderFlashcardStage() {
+      const set = getActiveSet();
+      const playerArea = document.getElementById("flashcardPlayerArea");
+      const emptyState = document.getElementById("flashcardEmptyState");
+
+      if (!set || set.flashcards.length === 0) {
+        playerArea.classList.add("hidden");
+        emptyState.classList.remove("hidden");
+        return;
+      }
+
+      playerArea.classList.remove("hidden");
+      emptyState.classList.add("hidden");
+
+      if (state.fcOrder.length !== set.flashcards.length) {
+        resetFlashcardDeck(false);
+      }
+
+      const realIdx = state.fcOrder[state.fcIndex];
+      const card = set.flashcards[realIdx];
+
+      const fcEl = document.getElementById("flashcardEl");
+      fcEl.classList.toggle("flipped", state.fcFlipped);
+      document.getElementById("fcFrontText").textContent = card.front;
+      document.getElementById("fcBackText").textContent = card.back;
+      document.getElementById("cardCounter").textContent = `${state.fcIndex + 1} / ${set.flashcards.length}`;
+    }
+
+    function renderFlashcardsSection(set) {
+      renderFlashcardStage();
+
+      document.getElementById("fcManageCount").textContent = set.flashcards.length;
+      const listEl = document.getElementById("fcManageList");
+      listEl.innerHTML = "";
+
+      if (set.flashcards.length === 0) {
+        listEl.innerHTML = `<div style="color:var(--text-secondary); font-size:0.88rem; margin-top:6px;">No flashcards in this set yet.</div>`;
+        return;
+      }
+
+      set.flashcards.forEach((card, i) => {
+        const row = document.createElement("div");
+        row.className = "preview-item";
+        row.innerHTML = `
+          <div style="flex:1; min-width:0;">
+            <div style="font-weight:600; margin-bottom:3px; word-break:break-word;">${i + 1}. ${escapeHtml(card.front)}</div>
+            <div style="color:var(--text-secondary); font-size:0.86rem; word-break:break-word;">${escapeHtml(card.back)}</div>
+          </div>
+          <button type="button" class="btn btn-danger btn-sm" data-del-fc="${card.id}">Delete</button>
+        `;
+        row.querySelector("[data-del-fc]").addEventListener("click", () => deleteFlashcard(card.id));
+        listEl.appendChild(row);
+      });
+    }
+
+    // ==================== QUIZ BUILDER, FULL-WINDOW RUNNER & REVIEW ====================
+    const qTypeSelect = document.getElementById("qTypeSelect");
+    const mcBuilderFields = document.getElementById("mcBuilderFields");
+    const saBuilderFields = document.getElementById("saBuilderFields");
+    const mcOptionsContainer = document.getElementById("mcOptionsContainer");
+
+    function initMcOptionsBuilder(count = 4) {
+      mcOptionsContainer.innerHTML = "";
+      for (let i = 0; i < count; i++) {
+        appendMcOptionRow(i === 0);
+      }
+    }
+
+    function appendMcOptionRow(checked = false) {
+      const idx = mcOptionsContainer.children.length;
+      const div = document.createElement("div");
+      div.className = "mc-option-builder";
+      div.innerHTML = `
+        <input type="radio" name="correctMcOption" ${checked ? "checked" : ""} title="Mark as correct answer" />
+        <input type="text" class="mc-opt-text" placeholder="Choice ${idx + 1}" />
+        <button type="button" class="btn-icon remove-opt-btn" title="Remove choice">&times;</button>
+      `;
+      div.querySelector(".remove-opt-btn").addEventListener("click", () => {
+        if (mcOptionsContainer.children.length <= 2) {
+          showToast("Multiple choice questions require at least 2 options");
+          return;
+        }
+        const wasChecked = div.querySelector('input[type="radio"]').checked;
+        div.remove();
+        if (wasChecked && mcOptionsContainer.firstElementChild) {
+          mcOptionsContainer.firstElementChild.querySelector('input[type="radio"]').checked = true;
+        }
+      });
+      mcOptionsContainer.appendChild(div);
+    }
+
+    document.getElementById("addMcOptionBtn").addEventListener("click", () => appendMcOptionRow(false));
+
+    qTypeSelect.addEventListener("change", () => {
+      const isMc = qTypeSelect.value === "mc";
+      mcBuilderFields.classList.toggle("hidden", !isMc);
+      saBuilderFields.classList.toggle("hidden", isMc);
+    });
+
+    document.getElementById("addQuestionForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const set = getActiveSet();
+      if (!set) return;
+
+      const type = qTypeSelect.value;
+      const promptText = document.getElementById("qPromptInput").value.trim();
+      if (!promptText) return;
+
+      if (type === "mc") {
+        const rows = Array.from(mcOptionsContainer.children);
+        const options = [];
+        let correctIndex = 0;
+
+        rows.forEach((row) => {
+          const text = row.querySelector(".mc-opt-text").value.trim();
+          const isChecked = row.querySelector('input[type="radio"]').checked;
+          if (text) {
+            if (isChecked) correctIndex = options.length;
+            options.push(text);
+          }
+        });
+
+        if (options.length < 2) {
+          showToast("Enter at least 2 non-empty choices");
+          return;
+        }
+
+        set.questions.push({
+          id: generateId("q"),
+          type: "mc",
+          prompt: promptText,
+          options,
+          correctIndex
+        });
+
+        initMcOptionsBuilder(4);
+      } else {
+        const rawCriteria = document.getElementById("saCriteriaInput").value
+          .split("\n")
+          .map(line => line.replace(/^[-*•]\s*/, "").trim())
+          .filter(Boolean);
+
+        if (rawCriteria.length === 0) {
+          showToast("Enter at least one grading criterion");
+          return;
+        }
+
+        const sampleAnswer = document.getElementById("saSampleInput").value.trim();
+
+        set.questions.push({
+          id: generateId("q"),
+          type: "sa",
+          prompt: promptText,
+          criteria: rawCriteria,
+          sampleAnswer
+        });
+
+        document.getElementById("saCriteriaInput").value = "";
+        document.getElementById("saSampleInput").value = "";
+      }
+
+      document.getElementById("qPromptInput").value = "";
+      saveState();
+      renderAll();
+      showToast("Question added to quiz bank");
+    });
+
+    function deleteQuizQuestion(qId) {
+      const set = getActiveSet();
+      if (!set) return;
+      set.questions = set.questions.filter(q => q.id !== qId);
+      saveState();
+      renderAll();
+      showToast("Question deleted");
+    }
+
+    function startQuizSession() {
+      const set = getActiveSet();
+      if (!set || set.questions.length === 0) {
+        showToast("Add at least one quiz question first");
+        return;
+      }
+
+      const qList = set.questions.map(q => JSON.parse(JSON.stringify(q)));
+      if (document.getElementById("shuffleQuizCheck").checked) {
+        for (let i = qList.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [qList[i], qList[j]] = [qList[j], qList[i]];
+        }
+      }
+
+      state.quizSession = {
+        phase: "taking", // 'taking' | 'review'
+        questions: qList,
+        userAnswers: {},
+        saGrades: {}
+      };
+
+      renderQuizSection(set);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    document.getElementById("startQuizBtn").addEventListener("click", startQuizSession);
+    document.getElementById("retakeQuizBtn").addEventListener("click", startQuizSession);
+
+    document.getElementById("exitQuizBtn").addEventListener("click", () => {
+      state.quizSession = null;
+      renderQuizSection(getActiveSet());
+      showToast("Exited quiz attempt");
+    });
+
+    document.getElementById("doneReviewingBtn").addEventListener("click", () => {
+      state.quizSession = null;
+      renderQuizSection(getActiveSet());
+    });
+
+    document.getElementById("submitQuizBtn").addEventListener("click", () => {
+      if (!state.quizSession) return;
+      state.quizSession.phase = "review";
+      renderQuizSection(getActiveSet());
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    function updateQuizAnsweredCounter() {
+      const session = state.quizSession;
+      if (!session) return;
+      let answered = 0;
+      session.questions.forEach(q => {
+        const ans = session.userAnswers[q.id];
+        if (q.type === "mc" && typeof ans === "number") answered++;
+        if (q.type === "sa" && typeof ans === "string" && ans.trim().length > 0) answered++;
+      });
+      const counterEl = document.getElementById("quizAnsweredCounter");
+      if (counterEl) {
+        counterEl.textContent = `${answered} / ${session.questions.length}`;
+      }
+    }
+
+    function renderQuizSection(set) {
+      if (!set) {
+        document.body.classList.remove("quiz-fullscreen");
+        return;
+      }
+
+      const setupView = document.getElementById("quizSetupView");
+      const takeView = document.getElementById("quizTakeView");
+      const reviewView = document.getElementById("quizReviewView");
+
+      setupView.classList.add("hidden");
+      takeView.classList.add("hidden");
+      reviewView.classList.add("hidden");
+
+      const inActiveSession = Boolean(state.quizSession && state.activeTab === "quiz");
+      document.body.classList.toggle("quiz-fullscreen", inActiveSession);
+
+      if (!state.quizSession) {
+        setupView.classList.remove("hidden");
+        renderQuizSetupView(set);
+      } else if (state.quizSession.phase === "taking") {
+        takeView.classList.remove("hidden");
+        document.getElementById("quizTakeSetTitle").textContent = `${set.title} — Quiz in Progress`;
+        renderQuizTakeView();
+      } else {
+        reviewView.classList.remove("hidden");
+        document.getElementById("quizReviewSetLabel").textContent = `${set.title} — Quiz Review & Score`;
+        renderQuizReviewView();
+      }
+    }
+
+    function renderQuizSetupView(set) {
+      document.getElementById("quizManageCount").textContent = set.questions.length;
+      const startBtn = document.getElementById("startQuizBtn");
+      startBtn.disabled = set.questions.length === 0;
+      startBtn.style.opacity = set.questions.length === 0 ? "0.5" : "1";
+
+      const listEl = document.getElementById("quizManageList");
+      listEl.innerHTML = "";
+
+      if (set.questions.length === 0) {
+        listEl.innerHTML = `<div style="color:var(--text-secondary); font-size:0.88rem; margin-top:6px;">No quiz questions in this set yet. Use the form above to add Multiple Choice or Short Answer items.</div>`;
+        return;
+      }
+
+      set.questions.forEach((q, i) => {
+        const row = document.createElement("div");
+        row.className = "preview-item";
+        row.style.alignItems = "flex-start";
+
+        const badgeHtml = q.type === "mc"
+          ? `<span class="badge badge-mc">Multiple Choice</span>`
+          : `<span class="badge badge-sa">Short Answer</span>`;
+
+        const subInfo = q.type === "mc"
+          ? `Correct answer: ${escapeHtml(q.options[q.correctIndex])}`
+          : `${q.criteria.length} grading ${q.criteria.length === 1 ? "criterion" : "criteria"}`;
+
+        row.innerHTML = `
+          <div style="flex:1; min-width:0;">
+            <div style="margin-bottom:5px;">${badgeHtml}</div>
+            <div style="font-weight:600; margin-bottom:3px; word-break:break-word;">${i + 1}. ${escapeHtml(q.prompt)}</div>
+            <div style="color:var(--text-secondary); font-size:0.84rem;">${subInfo}</div>
+          </div>
+          <button type="button" class="btn btn-danger btn-sm" data-del-q="${q.id}">Delete</button>
+        `;
+        row.querySelector("[data-del-q]").addEventListener("click", () => deleteQuizQuestion(q.id));
+        listEl.appendChild(row);
+      });
+    }
+
+    function renderQuizTakeView() {
+      const container = document.getElementById("quizTakeQuestionsContainer");
+      container.innerHTML = "";
+      const session = state.quizSession;
+
+      session.questions.forEach((q, idx) => {
+        const card = document.createElement("div");
+        card.className = "quiz-question-card";
+
+        const typeLabel = q.type === "mc" ? "Multiple Choice" : "Short Answer";
+        card.innerHTML = `
+          <div class="quiz-q-header">
+            <span>Question ${idx + 1} of ${session.questions.length}</span>
+            <span>${typeLabel}</span>
+          </div>
+          <div class="quiz-q-prompt">${escapeHtml(q.prompt)}</div>
+        `;
+
+        if (q.type === "mc") {
+          q.options.forEach((opt, optIdx) => {
+            const choiceEl = document.createElement("div");
+            choiceEl.className = "quiz-choice";
+            if (session.userAnswers[q.id] === optIdx) {
+              choiceEl.classList.add("selected");
+            }
+            choiceEl.innerHTML = `
+              <input type="radio" name="take_${q.id}" ${session.userAnswers[q.id] === optIdx ? "checked" : ""} />
+              <span>${escapeHtml(opt)}</span>
+            `;
+            choiceEl.addEventListener("click", () => {
+              session.userAnswers[q.id] = optIdx;
+              renderQuizTakeView();
+            });
+            card.appendChild(choiceEl);
+          });
+        } else {
+          const textarea = document.createElement("textarea");
+          textarea.placeholder = "Type your response here... (Grading criteria will be shown after you submit the entire quiz)";
+          textarea.value = session.userAnswers[q.id] || "";
+          textarea.addEventListener("input", (e) => {
+            session.userAnswers[q.id] = e.target.value;
+            updateQuizAnsweredCounter();
+          });
+          card.appendChild(textarea);
+        }
+
+        container.appendChild(card);
+      });
+
+      updateQuizAnsweredCounter();
+    }
+
+    function renderQuizReviewView() {
+      const session = state.quizSession;
+      if (!session) return;
+
+      const container = document.getElementById("quizReviewQuestionsContainer");
+      container.innerHTML = "";
+
+      const totalQuestions = session.questions.length;
+      let earnedPoints = 0;
+      let ungradedSaCount = 0;
+
+      session.questions.forEach((q, idx) => {
+        const card = document.createElement("div");
+        card.className = "quiz-question-card";
+
+        if (q.type === "mc") {
+          const userChoice = session.userAnswers[q.id];
+          const isCorrect = userChoice === q.correctIndex;
+          if (isCorrect) earnedPoints++;
+
+          card.innerHTML = `
+            <div class="quiz-q-header">
+              <span>Question ${idx + 1} of ${totalQuestions} &bull; Multiple Choice</span>
+              <span style="font-weight:700; color:${isCorrect ? "var(--success)" : "var(--danger)"}">
+                ${isCorrect ? "✓ Correct" : "✗ Incorrect"}
+              </span>
+            </div>
+            <div class="quiz-q-prompt">${escapeHtml(q.prompt)}</div>
+          `;
+
+          q.options.forEach((opt, optIdx) => {
+            const choiceEl = document.createElement("div");
+            choiceEl.className = "quiz-choice";
+            choiceEl.style.cursor = "default";
+
+            let tag = "";
+            if (optIdx === q.correctIndex) {
+              choiceEl.classList.add("correct");
+              tag = `<strong style="margin-left:auto; color:var(--success); font-size:0.8rem;">Correct Answer</strong>`;
+            } else if (optIdx === userChoice) {
+              choiceEl.classList.add("incorrect");
+              tag = `<strong style="margin-left:auto; color:var(--danger); font-size:0.8rem;">Your Answer</strong>`;
+            }
+
+            choiceEl.innerHTML = `<span>${escapeHtml(opt)}</span>${tag}`;
+            card.appendChild(choiceEl);
+          });
+
+          if (userChoice === undefined) {
+            const note = document.createElement("div");
+            note.style.cssText = "color:var(--danger); font-size:0.85rem; margin-top:6px;";
+            note.textContent = "No option was selected.";
+            card.appendChild(note);
+          }
+        } else {
+          // Short Answer Self-Evaluation Card
+          const grade = session.saGrades[q.id];
+          if (grade === true) earnedPoints++;
+          if (grade === undefined) ungradedSaCount++;
+
+          const statusHtml = grade === true
+            ? `<span style="font-weight:700; color:var(--success);">✓ Marked Correct</span>`
+            : grade === false
+              ? `<span style="font-weight:700; color:var(--danger);">✗ Marked Needs Review</span>`
+              : `<span style="font-weight:700; color:var(--warning);">Pending Self-Evaluation</span>`;
+
+          const userAnsText = (session.userAnswers[q.id] || "").trim();
+
+          card.innerHTML = `
+            <div class="quiz-q-header">
+              <span>Question ${idx + 1} of ${totalQuestions} &bull; Short Answer</span>
+              ${statusHtml}
+            </div>
+            <div class="quiz-q-prompt">${escapeHtml(q.prompt)}</div>
+
+            <div style="font-size:0.8rem; font-weight:700; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.05em;">
+              Your Written Response:
+            </div>
+            <div class="user-answer-box">${userAnsText ? escapeHtml(userAnsText) : "<em style='color:var(--text-secondary)'>No response entered.</em>"}</div>
+
+            <div class="rubric-box">
+              <h4>Grading Criteria — Evaluate Your Response Against These Points:</h4>
+              <ul class="rubric-list">
+                ${q.criteria.map(c => `<li>${escapeHtml(c)}</li>`).join("")}
+              </ul>
+              ${q.sampleAnswer ? `
+                <div style="margin-top:12px; padding-top:10px; border-top:1px solid var(--border); font-size:0.88rem;">
+                  <strong style="color:var(--text-secondary);">Reference / Sample Answer:</strong>
+                  <div style="margin-top:4px; color:var(--text-primary); white-space:pre-wrap;">${escapeHtml(q.sampleAnswer)}</div>
+                </div>
+              ` : ""}
+            </div>
+
+            <div style="display:flex; align-items:center; gap:10px; margin-top:16px; flex-wrap:wrap;">
+              <span style="font-size:0.88rem; color:var(--text-secondary); font-weight:600;">Self-Evaluation:</span>
+              <button type="button" class="btn btn-success btn-sm ${grade === true ? "selected" : ""}" data-grade-yes="${q.id}">
+                ✓ Met Criteria (Correct)
+              </button>
+              <button type="button" class="btn btn-danger btn-sm ${grade === false ? "selected" : ""}" data-grade-no="${q.id}">
+                ✗ Missed Criteria (Incorrect)
+              </button>
+            </div>
+          `;
+
+          card.querySelector("[data-grade-yes]").addEventListener("click", () => {
+            session.saGrades[q.id] = true;
+            renderQuizReviewView();
+          });
+
+          card.querySelector("[data-grade-no]").addEventListener("click", () => {
+            session.saGrades[q.id] = false;
+            renderQuizReviewView();
+          });
+        }
+
+        container.appendChild(card);
+      });
+
+      const pct = totalQuestions > 0 ? Math.round((earnedPoints / totalQuestions) * 100) : 0;
+      document.getElementById("reviewScoreText").textContent = `${earnedPoints} / ${totalQuestions} (${pct}%)`;
+      document.getElementById("reviewScoreSubtext").textContent = ungradedSaCount > 0
+        ? `${ungradedSaCount} short-answer ${ungradedSaCount === 1 ? "question awaits" : "questions await"} your self-evaluation below.`
+        : "All questions graded!";
+    }
+
+    // ==================== TAB NAVIGATION ====================
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.activeTab = btn.dataset.tab;
+        renderTabs();
+      });
+    });
+
+    function renderTabs() {
+      const isFc = state.activeTab === "flashcards";
+      document.getElementById("tabFlashcards").classList.toggle("active", isFc);
+      document.getElementById("tabQuiz").classList.toggle("active", !isFc);
+      document.getElementById("flashcardsSection").classList.toggle("hidden", !isFc);
+      document.getElementById("quizSection").classList.toggle("hidden", isFc);
+
+      const inActiveSession = Boolean(state.quizSession && !isFc);
+      document.body.classList.toggle("quiz-fullscreen", inActiveSession);
+    }
+
+    // ==================== RENDER FUNCTIONS ====================
+    function renderSidebar() {
+      const listEl = document.getElementById("setList");
+      listEl.innerHTML = "";
+
+      state.sets.forEach(set => {
+        const li = document.createElement("li");
+        li.className = `set-item ${set.id === state.activeSetId ? "active" : ""}`;
+        li.innerHTML = `
+          <div class="set-item-info">
+            <div class="set-item-title">${escapeHtml(set.title)}</div>
+            <div class="set-item-meta">${set.flashcards.length} cards &bull; ${set.questions.length} quiz Qs</div>
+          </div>
+        `;
+        li.addEventListener("click", () => selectSet(set.id));
+        listEl.appendChild(li);
+      });
+    }
+
+    function renderWorkspace() {
+      const set = getActiveSet();
+      const emptyView = document.getElementById("noSetSelectedView");
+      const workspace = document.getElementById("setWorkspace");
+
+      if (!set) {
+        document.body.classList.remove("quiz-fullscreen");
+        emptyView.classList.remove("hidden");
+        workspace.classList.add("hidden");
+        return;
+      }
+
+      emptyView.classList.add("hidden");
+      workspace.classList.remove("hidden");
+
+      document.getElementById("activeSetTitle").textContent = set.title;
+      document.getElementById("activeSetDesc").textContent = set.description || "No description provided.";
+
+      document.getElementById("statFlashcardCount").textContent = set.flashcards.length;
+      document.getElementById("statQuizCount").textContent = set.questions.length;
+      document.getElementById("tabFcCount").textContent = set.flashcards.length;
+      document.getElementById("tabQuizCount").textContent = set.questions.length;
+
+      renderFlashcardsSection(set);
+      renderQuizSection(set);
+      renderTabs();
+    }
+
+    function renderAll() {
+      renderSidebar();
+      renderWorkspace();
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    // Boot application
+    initMcOptionsBuilder(4);
+    loadState();
+  </script>
+</body>
+</html>
